@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Infi platformer</title>
+<meta name="claude:search" content="Website for Infi, a pixel-art run-and-gun parkour platformer with 200 levels and a story, playable on the page. An astronaut named Moon fights along the road to the alien headquarters. Run both ways, climb towers, double jump, fly a glider, swing on a grappling hook and aim in any direction at robots whose level you can see. 21 futuristic guns, eight worlds, a boss every ten levels, a mothership at 100 and an alien army at 200. Also called a side-scroller or run and gun, in the spirit of Mario.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Rubik:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <a class="logo" href="#top">Infi</a>
+  <nav><a href="#story">Story</a><a href="#guns">Guns</a><a href="#boss">Bosses</a><a href="#top" data-shop>Shop</a><a href="#controls">Controls</a><button id="music" class="mute">Music on</button><button id="mute" class="mute">Sound on</button></nav>
+</header>
+
+<main>
+<section class="stage" id="top">
+  <div class="screen"><canvas id="game" tabindex="0" aria-label="Infi game. Space jumps, the mouse aims and shoots."></canvas></div>
+  <div class="panel" id="panel">
+    <h1 id="title">Infi</h1>
+    <p id="line">Aliens took the planet. Moon is the only astronaut who got away. Follow their road for 200 levels, all the way to their headquarters.</p>
+    <div class="road" aria-hidden="true"><i id="here"></i><b style="left:0">Home</b><b style="left:50%">Mothership</b><b style="left:100%">Alien HQ</b></div>
+    <p class="hint" id="km"></p>
+    <div class="pick" id="pick"><button id="less" aria-label="Lower level">-</button><select id="at" aria-label="Start at level"></select><button id="more" aria-label="Higher level">+</button></div>
+    <button class="btn" id="start">Play</button>
+    <button class="btn alt" data-shop id="shopbtn">Shop</button>
+    <button class="btn alt" id="again" hidden>Restart level</button>
+    <p class="hint" id="hint">A and D to move, Space to jump. Aim with the mouse, click to shoot.</p>
+    <p class="hint" id="saved" role="status"></p>
+  </div>
+  <div class="corner"><button class="pause" id="fullscreen">Full screen</button><button class="pause" id="pause" hidden>Pause</button></div>
+  <div class="talk" id="talk" role="dialog" aria-label="Story" hidden><canvas id="face" width="34" height="34"></canvas><div><h3 id="who"></h3><p id="say"></p></div><div class="talkbtn"><button class="btn small" id="talknext">Next</button><button class="btn small alt" id="talkskip">Skip</button></div></div>
+  <div class="shop" id="shop" role="dialog" aria-label="Shop" hidden>
+    <div class="shoptop"><h2>Shop</h2><p>You have <b data-purse>0</b> coins</p><button class="btn small" id="shopx">Close</button></div>
+    <h3 class="aisle">Guns</h3>
+    <ul id="gunshop"></ul>
+    <h3 class="aisle">Skins</h3>
+    <ul id="skins"></ul>
+  </div>
+  <div class="touch" id="touch" hidden><div class="extra"><button id="t-dash" hidden>Dash</button><button id="t-slam" hidden>Slam</button><button id="t-tool" hidden>Tool</button><button id="t-next" hidden>Next tool</button></div><button id="t-left">Left</button><button id="t-right">Right</button><button id="t-jump">Jump</button><button id="t-hook" hidden>Hook</button><button id="t-swap">Swap</button><button id="t-fire">Fire</button></div>
+</section>
+
+<section class="story" id="story">
+  <h2>The road to the alien HQ</h2>
+  <ol>
+    <li><b>1 to 20</b><h3>Sky isles</h3><p>Home. The road starts here.</p></li>
+    <li><b>21 to 40</b><h3>Spore forest</h3><p>Farmland, until last week.</p></li>
+    <li><b>41 to 60</b><h3>Iron forge</h3><p>Our steel works, now building robots.</p></li>
+    <li><b>61 to 80</b><h3>Dead orbit</h3><p>Dark stations above the planet.</p></li>
+    <li><b>81 to 100</b><h3>Hive ship</h3><p>Inside the mothership's escort.</p></li>
+    <li><b>101 to 130</b><h3>Frost moon</h3><p>The signal goes further out.</p></li>
+    <li><b>131 to 160</b><h3>Solar belt</h3><p>Burning rocks, close to the sun.</p></li>
+    <li><b>161 to 200</b><h3>Alien HQ</h3><p>The city, and the army. Moon will not be alone.</p></li>
+  </ol>
+</section>
+
+<section class="gear" id="gear">
+  <div class="gearin"><h2>Gear you win from bosses</h2><p>Every boss is guarding a tool, so there are 20 to win. Past level 10 you will need the glider, past 20 the hook, and past 30 the dash.</p></div>
+  <div class="gearrow">
+    <article><div class="live"><canvas data-demo="glider" role="img" aria-label="Flying across a wide gap with the glider"></canvas></div><div class="txt"><p class="lv">Beat the level 10 boss</p><h3>Glider</h3><p>Press Space in the air and the wings open. You fly fast and far until the fuel runs out. Landing fills it up again.</p></div></article>
+    <article><div class="live"><canvas data-demo="hook" role="img" aria-label="Swinging up to a ledge with the grappling hook"></canvas></div><div class="txt"><p class="lv">Beat the level 20 boss</p><h3>Grappling hook</h3><p>Press G and time slows down. Point at any spot in reach, click, and the rope pulls you there. You get three of those per level. Yellow rings are always free, and they throw you further.</p></div></article>
+  </div>
+  <ul class="kitlist" id="kitlist"></ul>
+</section>
+
+<section class="guns" id="guns">
+  <div class="intro"><h2>21 guns, one for every boss</h2><p>Enemies wear their level above their heads. If it is higher than your gun can handle, your shots bounce off. A level 17 robot laughs at the starter pistol. A new gun reaches the shop at every boss level.</p></div>
+  <article>
+    <div class="live"><canvas data-demo="gun" role="img" aria-label="The selected gun in action"></canvas></div>
+    <div class="txt" aria-live="polite"><p class="lv" id="g-lv"></p><h3 id="g-name"></h3><p id="g-note"></p><p class="cap" id="g-cap"></p><p id="g-ammo"></p></div>
+  </article>
+  <div class="rack" id="rack"></div>
+</section>
+
+<section class="boss" id="boss">
+  <div class="live big"><canvas data-demo="100" role="img" aria-label="The mothership firing a beam at the spot where the runner stood"></canvas></div>
+  <div class="bossin">
+    <h2>A boss every ten levels</h2>
+    <p>The doors close and there is nowhere left to climb. You get five hearts instead of three. At level 100 the mothership fires down at you and burns the spot where you were standing. At level 200 the whole army is waiting.</p>
+    <ul id="bosses"></ul>
+  </div>
+</section>
+
+<section class="enemies" id="enemies">
+  <h2>What is trying to stop you</h2>
+  <ul id="foes"></ul>
+</section>
+
+<section class="controls" id="controls">
+  <h2>Controls</h2>
+  <dl>
+    <div><dt><kbd>A</kbd> <kbd>D</kbd> or arrows</dt><dd>Run left and right.</dd></div>
+    <div><dt><kbd>Space</kbd></dt><dd>Jump. Tap for a short hop, press again in the air to double jump.</dd></div>
+    <div><dt><kbd>Space</kbd> in the air</dt><dd>After the double jump, press or hold it to fly with the glider.</dd></div>
+    <div><dt><kbd>G</kbd> or right click</dt><dd>Aim the hook, then click or press <kbd>G</kbd> again to go. Three per level, yellow rings are free.</dd></div>
+    <div><dt><kbd>E</kbd></dt><dd>Open the shop.</dd></div>
+    <div><dt><kbd>Shift</kbd></dt><dd>Dash, after the level 30 boss.</dd></div>
+    <div><dt><kbd>S</kbd> or down</dt><dd>Slam the ground from the air, after the level 40 boss.</dd></div>
+    <div><dt><kbd>C</kbd> and <kbd>Z</kbd></dt><dd>Use your tool, and switch to the next one.</dd></div>
+    <div><dt>Mouse</dt><dd>Aim anywhere, all the way round. Hold the button to shoot.</dd></div>
+    <div><dt><kbd>F</kbd></dt><dd>Shoot from the keyboard. With the mouse still, the gun aims itself.</dd></div>
+    <div><dt><kbd>1</kbd> to <kbd>0</kbd></dt><dd>Pick a gun from the bar. <kbd>Q</kbd> or the mouse wheel goes through all of them.</dd></div>
+    <div><dt><kbd>R</kbd></dt><dd>Reload. It also happens by itself when the mag is empty.</dd></div>
+    <div><dt><kbd>M</kbd></dt><dd>All sound on or off.</dd></div>
+    <div><dt><kbd>P</kbd></dt><dd>Pause.</dd></div>
+    <div><dt><kbd>V</kbd></dt><dd>Full screen.</dd></div>
+  </dl>
+  <p>On a phone, tap Fire to aim automatically or drag it to aim in any direction. Hold Hook, drag to aim and let go. Falling costs a heart and puts you back on the last island. Your ammo refills at the start of every level, and crates give each gun one more mag. 25 coins in one run win back a heart. Your level, guns, coins and skins save by themselves, and you come back to the island you left.</p>
+</section>
+</main>
+
+<footer><span class="logo">Infi</span><a href="#top">Back to the game</a></footer>
+<script src="sound.js"></script>
+<script src="art.js"></script>
+<script src="guns.js"></script>
+<script src="world.js"></script>
+<script src="bosses.js"></script>
+<script src="gear.js"></script>
+<script src="tools.js"></script>
+<script src="story.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
