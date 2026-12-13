@@ -3,7 +3,7 @@ const SOAR = 222, SINK = 24, FUEL = 1.6;                             // glider: 
 const REACH = 205, PULL = 440;                                       // hook: how far it reaches, how fast it pulls
 const GEAR = [
   {key: 'glider', name: 'Glider', from: 11, col: '#7fe4f5', hot: '#ffffff', tip: 'PRESS SPACE IN THE AIR TO FLY', art: ['..........wwwwwwww..........', '.....wwwwwcccccccccwwwww....', '..wwwcccccccggggcccccccwww..', 'wwccccccggggddddggggccccccww', 'wcccggggdd...dd...ddggggcccw', 'wggddd.......dd.......dddggw', '.d...........dd...........d.', '............dddd............']},
-  {key: 'hook', name: 'Grappling hook', from: 21, col: '#f5c431', hot: '#fff3cf', tip: 'PRESS G, AIM, THEN CLICK. 3 PER LEVEL', art: ['................ww....', '.................www..', '..dddddddddd......www.', '.dggggggggggdcccccccww', '.dgwwwwwwggggcccccccww', '.dggggggggggd.....www.', '..dddggddddd.....www..', '....dggd........ww....', '....dddd..............']},
+  {key: 'hook', name: 'Grappling hook', from: 21, col: '#f5c431', hot: '#fff3cf', tip: 'PRESS G, AIM AT AN ISLAND, CLICK. 3 PER LEVEL', art: ['................ww....', '.................www..', '..dddddddddd......www.', '.dggggggggggdcccccccww', '.dgwwwwwwggggcccccccww', '.dggggggggggd.....www.', '..dddggddddd.....www..', '....dggd........ww....', '....dddd..............']},
 ];
 const hasGear = (s, i) => Math.max(s.n, s.demo ? 0 : save.level) >= GEAR[i].from;
 const gearArt = memo(i => { const G = GEAR[i], w = Math.max(...G.art.map(r => r.length)); return spr(w + 2, G.art.length + 2).art(1, 1, G.art, {d: '#262c3b', g: '#66728a', w: '#d5dde2', c: G.col}).rim(RIM).bake(); });
@@ -31,34 +31,38 @@ function openAim(s) {
   if (s.phase !== 'run' || s.hook || s.aiming || !hasGear(s, 1)) return; if (s.uses <= 0 && !ringFor(s) && !has(s, 'infinity')) { sfx(s, 'empty'); say(s, 'NO HOOKS LEFT', s.x, s.y - 50, '#ff9d85'); return; }
   if (s.aimWait > s.t) return; s.aiming = {left: AIM_TIME, mx: mouse.x, my: mouse.y, drag: null}; s.fire = false; mouse.down = false; sfx(s, 'swap');
 }
-// where the hook would go: a ring if you point at one, otherwise any spot within reach
+// where the hook would go: a yellow ring, or the edge of an island you point at. It cannot hold on to air
 function hookTarget(s) {
-  const a = s.aiming, ring = ringFor(s), ox = s.x, oy = s.y - 18; let x, y, moved = false;
-  if (a.drag) { moved = Math.hypot(...a.drag) > 10; x = ox + a.drag[0] * 1.9; y = oy + a.drag[1] * 1.9; }
-  else { moved = Math.hypot(mouse.x - a.mx, mouse.y - a.my) > 5; x = mouse.x + v0.cam; y = mouse.y - v0.up; if (!moved && performance.now() - mouse.at > 4000) { x = ox + s.face * REACH * .72; y = oy - REACH * .68; } }
-  if (ring && !moved) return {x: ring.x, y: ring.y, ring};
+  const a = s.aiming, ring = ringFor(s), ox = s.x, oy = s.y - 18; let x, y, moved;
+  if (a.drag) { moved = Math.hypot(...a.drag) > 10; x = ox + a.drag[0] * 1.9; y = oy + a.drag[1] * 1.9; } else { moved = Math.hypot(mouse.x - a.mx, mouse.y - a.my) > 5 || performance.now() - mouse.at < 4000; x = mouse.x + v0.cam; y = mouse.y - v0.up; }
+  if (ring && !(a.drag ? moved : Math.hypot(mouse.x - a.mx, mouse.y - a.my) > 5)) return {x: ring.x, y: ring.y, ring};
+  if (!moved) { x = ox + s.face * REACH * .72; y = oy - REACH * .6; }
   for (const h of s.L.hooks || []) if (!s.hooked.includes(h) && Math.hypot(h.x - x, h.y - y) < 30 && Math.hypot(h.x - ox, h.y - oy) < REACH) return {x: h.x, y: h.y, ring: h};
-  if (a.drag && !moved) { x = ox + s.face * REACH * .72; y = oy - REACH * .68; }
-  const d = Math.hypot(x - ox, y - oy) || 1, k = Math.min(1, REACH / d); [x, y] = clampTo(s, ox + (x - ox) * k, oy + (y - oy) * k); return {x, y, ring: null};
+  const far = Math.hypot(x - ox, y - oy) || 1, k = Math.min(1, REACH / far); x = ox + (x - ox) * k; y = oy + (y - oy) * k; let best = null, m = moved ? 62 : 1e9; const want = Math.atan2(y - oy, x - ox);
+  for (const p of s.L.plats) {
+    if (p.drop || p.x > ox + REACH || p.x + p.w < ox - REACH) continue; const cx = Math.max(p.x + 8, Math.min(p.x + p.w - 8, x)), lo = Math.sqrt(Math.max(0, REACH * REACH - (p.y - oy) ** 2)), gx = Math.max(Math.max(p.x + 8, ox - lo), Math.min(Math.min(p.x + p.w - 8, ox + lo), cx)); if (gx < p.x + 7 || gx > p.x + p.w - 7 || Math.abs(p.y - oy) > REACH) continue;
+    if (Math.hypot(gx - ox, p.y - s.y) < 34) continue; const below = y - p.y, dy = below > 0 ? Math.max(0, below - 46) : -below; let d = Math.hypot(gx - x, dy); const off = Math.abs(Math.atan2(Math.sin(Math.atan2(p.y - oy, gx - ox) - want), Math.cos(Math.atan2(p.y - oy, gx - ox) - want))); if (off < .16) d *= .45; if (!moved) d += p === s.on ? 400 : 0; if (d < m) { m = d; best = {x: gx, y: p.y, p}; }
+  }
+  return best || {x, y, none: true};
 }
 function closeAim(s, throwIt) {
   const a = s.aiming; if (!a) return; const t = hookTarget(s); s.aiming = null; if (!throwIt) { s.aimWait = s.t + .15; return; }
-  if (Math.hypot(t.x - s.x, t.y - s.y + 18) < 24) return;
+  if (t.none) { sfx(s, 'empty'); say(s, 'NOTHING TO GRAB', s.x, s.y - 50, '#ff9d85'); return; }
   if (t.ring) s.hooked.push(t.ring); else if (has(s, 'infinity')) ; else if (s.uses > 0) s.uses--; else { sfx(s, 'empty'); say(s, 'RINGS ONLY NOW', s.x, s.y - 50, '#ff9d85'); return; }
-  s.hook = t.ring || {x: t.x, y: t.y, free: true}; s.hookT = 0; s.ground = false; s.from = s.x; s.soar = false; sfx(s, 'hook');
+  s.hook = t.ring || {x: t.x, y: t.y - 22, free: true, p: t.p, off: t.x - t.p.x}; s.hookT = 0; s.ground = false; s.from = s.x; s.soar = false; sfx(s, 'hook');
 }
 function drawAim(s, g, X, Y) {
-  if (!s.aiming) return; const t = hookTarget(s), ox = X(s.x), oy = Y(s.y) - 18, x = X(t.x), y = Y(t.y), ok = t.ring || s.uses > 0 || has(s, 'infinity'), col = t.ring ? '#ffffff' : ok ? '#f5c431' : '#ff6a4a';
+  if (!s.aiming) return; const t = hookTarget(s), ox = X(s.x), oy = Y(s.y) - 18, x = X(t.x), y = Y(t.y), ok = !t.none && (t.ring || s.uses > 0 || has(s, 'infinity')), col = t.ring ? '#ffffff' : ok ? '#f5c431' : '#ff6a4a';
   for (let q = 0; q < 72; q++) if ((q + (performance.now() / 90 | 0)) % 4 < 2) { const a = q / 72 * 6.283; g.fillStyle = RIM; g.fillRect(ox + Math.cos(a) * REACH - 1 | 0, oy + Math.sin(a) * REACH - 1 | 0, 4, 4); g.fillStyle = '#d8fbff'; g.fillRect(ox + Math.cos(a) * REACH | 0, oy + Math.sin(a) * REACH | 0, 2, 2); }
   const n = Math.hypot(x - ox, y - oy) / 6 | 0; for (let q = 2; q < n; q++) { g.fillStyle = RIM; g.fillRect((ox + (x - ox) * q / n | 0) - 1, (oy + (y - oy) * q / n | 0) - 1, 4, 4); g.fillStyle = col; g.fillRect(ox + (x - ox) * q / n | 0, oy + (y - oy) * q / n | 0, 2, 2); }
   for (const [o, c] of [[1, RIM], [0, col]]) { g.fillStyle = c; for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.fillRect(x + i * 11 - (i > 0 ? 5 : 0) - o, y + j * 11 - o, 6 + o * 2, 2 + o * 2); g.fillRect(x + i * 11 - (i > 0 ? 1 : 0) - o, y + j * 11 - (j > 0 ? 4 : 0) - o, 2 + o * 2, 6 + o * 2); } g.fillRect(x - 1 - o, y - 1 - o, 3 + o * 2, 3 + o * 2); }
-  text(g, t.ring ? 'FREE RING' : has(s, 'infinity') ? 'ENDLESS' : s.uses > 0 ? s.uses + ' LEFT' : 'NONE LEFT', x, y + 16, col, 1, .5); g.fillStyle = RIM; g.fillRect(ox - 16, oy + 24, 33, 4); g.fillStyle = '#f5c431'; g.fillRect(ox - 15, oy + 25, Math.round(31 * s.aiming.left / AIM_TIME), 2);
+  text(g, t.none ? 'NOTHING THERE' : t.ring ? 'FREE RING' : has(s, 'infinity') ? 'ENDLESS' : s.uses > 0 ? s.uses + ' LEFT' : 'NONE LEFT', x, y + 16, col, 1, .5); g.fillStyle = RIM; g.fillRect(ox - 16, oy + 24, 33, 4); g.fillStyle = '#f5c431'; g.fillRect(ox - 15, oy + 25, Math.round(31 * s.aiming.left / AIM_TIME), 2);
 }
 // pulls you to the ring, then throws you on past it. Returns true while the rope is in charge
 function reel(s, dt) {
-  const h = s.hook; if (!h) return false; s.hookT += dt; const dx = h.x - s.x, dy = h.y - s.y + 18, d = Math.hypot(dx, dy) || 1;
+  const h = s.hook; if (!h) return false; s.hookT += dt; if (h.p) { h.x = h.p.x + h.off; h.y = h.p.y - 22; } const dx = h.x - s.x, dy = h.y - s.y + 18, d = Math.hypot(dx, dy) || 1;
   if (s.hookT > .07) { s.vx = dx / d * PULL; s.vy = dy / d * PULL; s.x += s.vx * dt; s.y += s.vy * dt; }
-  if (d < 13 || s.hookT > .8) { const go = Math.sign(h.x - s.from) || s.face; s.hook = null; s.vy = h.free ? -190 : -275; s.vx = h.free ? (s.mv || go * .4) * 130 : go * 205; s.fling = h.free ? .1 : .4; s.jumps = has(s, 'triple') ? 2 : 1; s.fuel = fuelMax(s); s.rings.push({x: h.x, y: h.y, r: 5, v: 110, life: .22, c: '#f5c431'}); sfx(s, 'jump2'); }
+  if (d < 13 || s.hookT > .8) { const go = Math.sign(h.x - s.from) || s.face; s.hook = null; s.vy = h.free ? -70 : -275; s.vx = h.free ? s.mv * 60 : go * 205; s.fling = h.free ? .1 : .4; s.jumps = has(s, 'triple') ? 2 : 1; s.fuel = fuelMax(s); s.rings.push({x: h.x, y: h.y, r: 5, v: 110, life: .22, c: '#f5c431'}); sfx(s, 'jump2'); }
   return true;
 }
 
@@ -77,8 +81,8 @@ function drawRings(s, g, X, Y, W) {
   }
 }
 function drawRope(s, g, X, Y) {
-  const h = s.hook; if (!h) return; if (h.free) { const x = X(h.x), y = Y(h.y); g.fillStyle = RIM; g.fillRect(x - 5, y - 8, 10, 8); g.fillStyle = '#66728a'; g.fillRect(x - 4, y - 7, 8, 6); g.fillStyle = '#d5dde2'; g.fillRect(x - ((s.t * 30 | 0) % 2 ? 9 : 5), y - 10, (s.t * 30 | 0) % 2 ? 18 : 10, 1); }
-  const ax = X(s.x) + 3 * s.face, ay = Y(s.y) - 22, t = Math.min(1, s.hookT / .07), bx = ax + (X(h.x) - ax) * t, by = ay + (Y(h.y) - ay) * t, n = Math.hypot(bx - ax, by - ay) / 2 | 0;
+  const h = s.hook; if (!h) return; const hy = h.p ? h.p.y + 3 : h.y;                 // the claw bites into the rock
+  const ax = X(s.x) + 3 * s.face, ay = Y(s.y) - 22, t = Math.min(1, s.hookT / .07), bx = ax + (X(h.x) - ax) * t, by = ay + (Y(hy) - ay) * t, n = Math.hypot(bx - ax, by - ay) / 2 | 0;
   for (let q = 0; q <= n; q++) { const x = Math.round(ax + (bx - ax) * q / n), y = Math.round(ay + (by - ay) * q / n); g.fillStyle = RIM; g.fillRect(x - 1, y - 1, 4, 4); } for (let q = 0; q <= n; q++) { g.fillStyle = q % 4 < 2 ? '#f5c431' : '#c98a1e'; g.fillRect(Math.round(ax + (bx - ax) * q / n), Math.round(ay + (by - ay) * q / n), 2, 2); }
   g.fillStyle = RIM; g.fillRect(bx - 4 | 0, by - 4 | 0, 9, 9); g.fillStyle = '#d5dde2'; g.fillRect(bx - 3 | 0, by - 3 | 0, 7, 3); g.fillRect(bx - 3 | 0, by | 0, 2, 3); g.fillRect(bx + 2 | 0, by | 0, 2, 3);
 }

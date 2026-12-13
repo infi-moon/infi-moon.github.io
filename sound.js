@@ -79,12 +79,14 @@ const Sound = (() => {
     if (i === 0) for (const k of [0, 2, 4]) { const f = hz(S, ch + k, -1); v({...M, w: 'sawtooth', f: [f, f], d: s * 16.5, v: .05, lp: [650, 420], a: .25, hold: s * 10, det: k * 4 - 4, wet: .3}); }
     const m = S.tune[bar % 8][i]; if (m !== '.' && (bar % 16 >= 4 || S.bpm > 140)) { const f = hz(S, parseInt(m, 13), 0); for (const q of [-6, 6]) v({...M, w: 'triangle', f: [f, f], d: s * 3.6, v: .15, det: q, a: .012, hold: s * 1.2, wet: .5}); v({...M, w: 'sawtooth', f: [f, f], d: s * 2.6, v: .045, lp: [2600, 900], a: .01, wet: .3}); }
   }
-  function pump() { if (!c || song < 0 || c.state !== 'running') return; if (next < c.currentTime - .2) next = c.currentTime + .05; while (next < c.currentTime + .22) { if (!quiet && !still) beat(SONGS[song], stepN, next); next += 15 / SONGS[song].bpm; stepN++; } }
+  // the same tune in another key for another place
+  const tuned = () => { const S = SONGS[song | 0], k = Math.round((song % 1) * 100); return k ? {...S, key: S.key + (k > 6 ? k - 12 : k)} : S; };
+  function pump() { if (!c || song < 0 || c.state !== 'running') return; if (next < c.currentTime - .2) next = c.currentTime + .05; while (next < c.currentTime + .22) { if (!quiet && !still) beat(tuned(), stepN, next); next += 15 / SONGS[song | 0].bpm; stepN++; } }
   const level = () => { if (!c) return; const t = c.currentTime; fxBus.gain.setTargetAtTime(quiet ? 0 : .5, t, .02); muBus.gain.setTargetAtTime(quiet || still ? 0 : .09, t, .05); };
   return {
     wake, names: Object.keys(FX), songs: SONGS.length, get muted() { return quiet; }, get noMusic() { return still; }, get song() { return song; },
     play(n) { if (!c || quiet || !FX[n]) return; const t = c.currentTime; if (t - (last[n] ?? -1) < .035) return; last[n] = t; FX[n](); },
-    music(i) { if (i === song) return; song = i; stepN = 0; next = c ? c.currentTime + .08 : 0; if (!timer) timer = setInterval(pump, 60); },
+    music(i, shift = 0) { const id = i + shift / 100; if (id === song) return; song = id; stepN = 0; next = c ? c.currentTime + .08 : 0; if (!timer) timer = setInterval(pump, 60); },
     mute(x) { quiet = x; set('infi-mute', x); level(); }, hush(x) { still = x; set('infi-nomusic', x); level(); },
     // renders a sound or four bars of a song to numbers, to balance the volumes
     async measure(n) { const old = [c, fxBus, muBus, room, noise, quiet, still], o = new OfflineAudioContext(1, 44100 * (typeof n === 'number' ? 10 : 2), 44100); quiet = still = false; rig(o); if (typeof n === 'number') for (let i = 0; i < 64; i++) beat(SONGS[n], i + 64, i * 15 / SONGS[n].bpm); else FX[n](); const p = o.startRendering(); [c, fxBus, muBus, room, noise, quiet, still] = old; const d = (await p).getChannelData(0); let pk = 0, e = 0, end = 0; d.forEach((x, i) => { const a = Math.abs(x); if (a > pk) pk = a; e += x * x; if (a > .004) end = i; }); return {peak: +pk.toFixed(2), rms: +Math.sqrt(e / Math.max(1, end)).toFixed(3), secs: +(end / 44100).toFixed(2)}; },

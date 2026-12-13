@@ -148,20 +148,9 @@ const foe = memo((kind, f, paint) => {
 const white = memo((kind, f) => { const o = foe(kind, f, 0).src, s = spr(o.w, o.h); o.a.forEach((c, i) => s.a[i] = c && '#ffffff'); return s.bake(); });
 
 // ---------- worlds ----------
-const ERAS = [
-  {name: 'Sky isles', sky: ['#3d93bd', '#5dafca', '#8ac8d3', '#badcd2', '#f0ecc8'], far: ['#8fc6cf', '#7db6c4'], near: ['#6ba6b5', '#5b93a6', '#86b98a'], sea: ['#fffbe9', '#f3ecd6', '#d9d8cc'], rock: ['#97623d', '#875336', '#a56f45', '#5f3828', '#c08a57'], top: ['#b4cf4d', '#7fa83a', '#56803a']},
-  {name: 'Spore forest', sky: ['#152c44', '#1d4557', '#2e6566', '#86906a', '#e5a862'], far: ['#33686a', '#2a5a60'], near: ['#1f4852', '#193c47', '#7a3f48'], sea: ['#4f8f86', '#3a7674', '#2c6064'], rock: ['#5f4a45', '#52403e', '#6d564d', '#33292d', '#86705f'], top: ['#8fb85a', '#5a8a4a', '#3a6444']},
-  {name: 'Iron forge', sky: ['#26131b', '#471b21', '#782b25', '#b24a2a', '#ec8a41'], far: ['#8a3627', '#742c25'], near: ['#4b1f22', '#3b181e', '#f0a03c'], sea: ['#ffe07a', '#fb9a32', '#dd5a22'], rock: ['#4b4047', '#40363e', '#584b51', '#261f27', '#75656a'], top: ['#b9a58c', '#7d6f66', '#4c434a']},
-  {name: 'Dead orbit', sky: ['#080a12', '#0c1220', '#111b2e', '#1a2a40', '#2b4357'], far: ['#22364b', '#1c2d41'], near: ['#16212f', '#111a27', '#c9d98a'], sea: ['#355066', '#263c51', '#1b2c3f'], rock: ['#77808c', '#69727f', '#87909a', '#3d4554', '#aab2b8'], top: ['#e4e6e0', '#a6adb2', '#5f6874']},
-  {name: 'Hive ship', sky: ['#170f1e', '#2a1832', '#472644', '#7a3f55', '#c67a69'], far: ['#4c2b48', '#3f243f'], near: ['#2c1a31', '#231528', '#9fd6b0'], sea: ['#b7e3bd', '#5f9c86', '#37665f'], rock: ['#6d4d66', '#5f4259', '#7c5973', '#352437', '#9c7a90'], top: ['#d5f0cf', '#86bd9b', '#4c7a6c']},
-  {name: 'Frost moon', sky: ['#101a3a', '#1f3560', '#3d6a94', '#7fb4c8', '#dcf2ee'], far: ['#4f7fa6', '#416f96'], near: ['#2f5680', '#26476c', '#c8ecff'], sea: ['#ffffff', '#cfe6ee', '#9cc3d6'], rock: ['#5f86a8', '#54789a', '#6f97b8', '#2f4a68', '#a8cfe2'], top: ['#ffffff', '#dcf0f6', '#a3c8dc']},
-  {name: 'Solar belt', sky: ['#3a0f14', '#7a1f1c', '#c4441f', '#f08a32', '#ffe08a'], far: ['#a8381f', '#8f2f1d'], near: ['#5c1a18', '#481416', '#ffd24a'], sea: ['#fffbe0', '#ffc94a', '#f0782a'], rock: ['#5f332c', '#522b27', '#6f3d32', '#2c1618', '#b0643c'], top: ['#ffd98a', '#c97a3c', '#7a4028']},
-  {name: 'Alien HQ', sky: ['#060d0c', '#0c1c1a', '#12332c', '#1f5a44', '#6fb86a'], far: ['#1b463a', '#163a31'], near: ['#0f2a25', '#0b201d', '#c6f06a'], sea: ['#c6f06a', '#5fa84c', '#2a6a3c'], rock: ['#3f4a5a', '#374150', '#48556a', '#1c222c', '#7a8aa0'], top: ['#c6f06a', '#5f7a52', '#35453a']},
-];
-const eraOf = n => n <= 20 ? 0 : n <= 40 ? 1 : n <= 60 ? 2 : n <= 80 ? 3 : n <= 100 ? 4 : n <= 130 ? 5 : n <= 160 ? 6 : 7;
-
-const isle = memo((w, era, seed) => {
-  const r = rng(seed), C = ERAS[era], D = Math.min(66, 24 + w * .17 | 0), s = spr(w + 6, D + 10), T = 6; let nz = 0;
+const isle = memo((w, place, seed) => {
+  const era = ERAS[place].ground;
+  const r = rng(seed), C = ERAS[place], D = Math.min(66, 24 + w * .17 | 0), s = spr(w + 6, D + 10), T = 6; let nz = 0;
   for (let x = 0; x < w; x++) {
     const u = x / w; if (x % 4 === 0) nz = r() * 7;
     const d = Math.max(7, Math.min(1, Math.sin(Math.PI * u) ** .7) * D - nz) | 0;
@@ -170,7 +159,7 @@ const isle = memo((w, era, seed) => {
       let c = C.rock[h % 3]; if (ly === ch - 1 || lx === 0) c = C.rock[3]; else if (ly === 0 && lx > 2) c = C.rock[4];
       if (era === 3 && h % 5 === 0 && ly > 3 && ly < 7 && lx > 4 && lx < 16 && lx % 3) c = '#e8d27a';
       if ((era === 2 || era === 6) && h % 9 === 0 && ly === ch - 1) c = '#f08a32';
-      if ((era === 4 || era === 7) && h % 11 === 0 && ly > 1 && ly < 5 && lx > 4 && lx < 9) c = era === 7 ? '#c6f06a' : '#9fd6b0';
+      if ((era === 4 || era === 7) && h % 11 === 0 && ly > 1 && ly < 5 && lx > 4 && lx < 9) c = C.glow || '#9fd6b0';
       if ((u < .3 && dither(x, y, (.3 - u) * 2.2)) || y > d - 3) c = C.rock[3];
       s.px(x + 3, T + y, c);
     }
@@ -188,7 +177,7 @@ const isle = memo((w, era, seed) => {
   return s.rim(RIM).bake();
 });
 const cap = memo(era => {
-  const s = spr(76, 46), [m, d, l, q] = era === 1 ? ['#cf4438', '#9a2c33', '#ee7a5c', '#fbe6c0'] : ['#4796ab', '#2c617c', '#8fd0d2', '#eaf6ee'];
+  const s = spr(76, 46), [m, d, l, q] = ERAS[era].ground < 2 ? ['#cf4438', '#9a2c33', '#ee7a5c', '#fbe6c0'] : ['#4796ab', '#2c617c', '#8fd0d2', '#eaf6ee'];
   s.rect(32, 14, 11, 28, '#d9bd92').rect(32, 14, 4, 28, '#a98761').rect(29, 38, 17, 5, '#c4a479').oval(37, 16, 34, 4, '#b3916b');
   for (let y = 2; y < 16; y++) { const k = Math.sqrt(1 - ((15 - y) / 14) ** 2) * 35; s.rect(37 - k, y, k * 2 + 1, 1, y > 12 ? d : y < 4 ? l : m); }
   for (const [x, y, r] of [[18, 10, 4], [34, 6, 5], [52, 9, 4], [63, 13, 2], [43, 13, 2], [9, 14, 2]]) s.oval(x, y, r, r * .55, q);
@@ -212,32 +201,31 @@ const slab = memo((w, era) => {        // cracked slab: drops soon after you lan
   return s.rim(RIM).bake();
 });
 const spike = memo(era => {
-  const s = spr(26, 20), [m, l] = [['#c94f5d', '#f2a39a'], ['#8e62a8', '#cfa8d6'], ['#c9d2d8', '#ffffff'], ['#d8402f', '#ff9d85'], ['#86bd9b', '#e6fff0'], ['#8fc4e0', '#ffffff'], ['#ffb03a', '#fff3c4'], ['#8fb85a', '#eaffb0']][era];
+  const s = spr(26, 20), [m, l] = ERAS[era].spike;
   for (const [x, h, w] of [[6, 10, 4], [20, 11, 4], [13, 17, 5]]) for (let y = 0; y < h; y++) { const k = Math.ceil(w * (1 - y / h)); s.rect(x - k, 19 - y, k * 2, 1, m).rect(x, 19 - y, k, 1, l); }
   return s.rim(RIM).bake();
 });
 
 const sky = memo((W, H, era) => {
-  const s = spr(W, H), C = ERAS[era].sky;
+  const s = spr(W, H), E = ERAS[era], C = E.sky, sx = W * .76 | 0, sy = H - 130;
   for (let y = 0; y < H; y++) { const f = y / (H - 20) * 4, i = Math.min(3, f | 0); for (let x = 0; x < W; x++) s.a[y * W + x] = C[dither(x, y, f - i) ? i + 1 : i]; }
-  const sx = W * .76 | 0, sy = H - 130;
-  if (era === 3) {
-    for (let i = 0; i < W * H / 260; i++) { const h = hash(i, 7), y = h % (H - 50); s.px(hash(i, 3) % W, y, h % 5 ? '#7d8da3' : '#f4f1dc'); }
-    const R = 40; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const li = (x * .6 - y * .8) / R + Math.sin(y * .35) * .12; s.px(sx + x, sy + y, li > .25 ? (dither(x & 3, y & 3, li) ? '#d9a06a' : '#c07f55') : li > -.3 ? (dither(x & 3, y & 3, li + .5) ? '#9c5f4c' : '#74433f') : '#3a2634'); }
+  if (E.planet) {
+    const P = E.planet; for (let i = 0; i < W * H / 260; i++) { const h = hash(i, 7), y = h % (H - 50); s.px(hash(i, 3) % W, y, h % 5 ? '#7d8da3' : '#f4f1dc'); }
+    const R = 40; for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) if (x * x + y * y <= R * R) { const li = (x * .6 - y * .8) / R + Math.sin(y * .35) * .12; s.px(sx + x, sy + y, li > .25 ? (dither(x & 3, y & 3, li) ? P[0] : P[1]) : li > -.3 ? (dither(x & 3, y & 3, li + .5) ? P[2] : P[3]) : P[4]); }
     for (let a = 0; a < 6.283; a += .008) for (let q = 0; q < 5; q++) { if (q === 2) continue; const x = Math.cos(a) * (54 + q * 2), y = Math.sin(a) * (10 + q * .5) - Math.cos(a) * 12; if (Math.sin(a) > 0 || x * x + y * y > R * R) s.px(sx + x, sy + y, q < 2 ? '#e3c79a' : '#a98b74'); }
-  } else {
-    const R = [17, 24, 20, 0, 27, 15, 52, 22][era], c = [['#fffbe6', '#fdf0b4'], ['#ffe3a1', '#f7bd6e'], ['#ffcf7a', '#f59a45'], 0, ['#e9f5d8', '#b4d9b3'], ['#ffffff', '#cfe6f6'], ['#fffbe0', '#ffd24a'], ['#8fe0c0', '#4fa88a']][era], y0 = sy + [0, 34, 22, 0, 4, -14, 34, 2][era];
-    for (let y = -R * 2; y <= R * 2; y++) for (let x = -R * 2; x <= R * 2; x++) { const d = Math.hypot(x, y) / R; if (d <= 1) s.px(sx + x, y0 + y, y < R * .2 ? c[0] : c[1]); else if (d < 1.9 && dither(x & 3, y & 3, (1.9 - d) * .45)) s.px(sx + x, y0 + y, c[1]); }
+  } else if (E.sun) {
+    const [R, off, c0, c1] = E.sun, y0 = sy + off; for (let y = -R * 2; y <= R * 2; y++) for (let x = -R * 2; x <= R * 2; x++) { const d = Math.hypot(x, y) / R; if (d <= 1) s.px(sx + x, y0 + y, y < R * .2 ? c0 : c1); else if (d < 1.9 && dither(x & 3, y & 3, (1.9 - d) * .45)) s.px(sx + x, y0 + y, c1); }
   }
   return s.bake();
 });
 // two scrolling background strips per world, each 480 px wide and seamless
-const strip = memo((era, near) => {
-  const W = 480, H = 130, s = spr(W, H), C = ERAS[era], r = rng(era * 31 + near * 7 + 5), [a, b, acc] = near ? C.near : C.far;
+const strip = memo((place, near) => {
+  const era = ERAS[place].shape, W = 480, H = 130, s = spr(W, H), C = ERAS[place], r = rng(place * 31 + near * 7 + 5), [a, b, acc] = near ? C.near : C.far;
   const put = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) s.px((((x + i) | 0) % W + W) % W, y + j, c); };
   const N = near ? 5 : 7;
   for (let i = 0; i < N; i++) {
     const x = (i + r() * .5) * W / N | 0;
+    if (era > 7) skyline(era, {put, r, i, x, H, near, a, b, acc});
     if (era === 0) { const w = (near ? 60 : 36) + r() * 24 | 0, y = (near ? 62 : 24) + r() * 34 | 0; for (let k = 0; k < w; k++) { const d = Math.sin(k / w * Math.PI) ** .8 * w * .55 - hash(k >> 2, i) % 5; put(x + k, y, 1, Math.max(3, d), k < w * .45 ? b : a); put(x + k, y - 1 - hash(k >> 1, i, 2) % 2, 1, 4, near ? acc : '#a5cfc0'); } if (near) { const t = x + w * .5 | 0; put(t, y - 13, 2, 13, b); for (let q = 0; q < 8; q++) put(t - q * .8, y - 22 + q, q * 1.7 + 1, 1, acc); } }
     if (era === 1) { const h = (near ? 64 : 88) + r() * 30 | 0, w = (near ? 48 : 38) + r() * 20 | 0, t = near ? 7 : 5; put(x - t / 2, H - h, t, h, b); put(x - t / 2 + t - 2, H - h, 2, h, a); for (let y = 0; y < w * .34; y++) { const k = Math.sqrt(1 - (1 - y / (w * .34)) ** 2) * w / 2; put(x - k, H - h - w * .25 + y | 0, k * 2, 1, near && y < 2 ? acc : near && y < w * .2 ? acc : a); } if (near) for (let q = 0; q < 3; q++) put(x - w / 3 + q * w / 3, H - h + 2, 2, 3 + q, '#f2cf7a'); }
     if (era === 2) { const h = (near ? 46 : 74) + r() * 40 | 0, w = (near ? 26 : 18) + r() * 16 | 0; put(x, H - h, w, h, b); put(x + w - 4, H - h, 4, h, a); put(x - 2, H - h - 4, w + 4, 4, a); put(x - w * .6, H - h * .5 | 0, w * 2.4, h, b); if (near) for (let y = H - h + 8; y < H; y += 9) for (let q = 4; q < w - 6; q += 6) if (hash(q, y, i) % 3 === 0) put(x + q, y, 3, 4, acc); for (let q = 0; q < 10; q++) put(x + w / 2 - q + Math.sin(q) * 3 | 0, H - h - 8 - q * 4, 6 + q, 5, hash(q, i) % 2 ? a : b); }
@@ -251,7 +239,7 @@ const strip = memo((era, near) => {
 });
 const sea = memo((era, layer) => {
   const W = 240, H = 46, s = spr(W, H), C = ERAS[era].sea, r = rng(era + layer * 9 + 2), q = [];
-  if (era === 2 || era === 6) { for (let x = 0; x < W; x++) { const y0 = 16 + layer * 6 + Math.round(Math.sin(x / W * Math.PI * 6 + layer) * 2); for (let y = y0; y < H; y++) s.px(x, y, y < y0 + 2 ? C[0] : hash(x >> 3, y >> 1, layer) % 6 === 0 ? C[0] : y < y0 + 9 ? C[1] : C[2]); } return s.bake(); }
+  if (ERAS[era].lava) { for (let x = 0; x < W; x++) { const y0 = 16 + layer * 6 + Math.round(Math.sin(x / W * Math.PI * 6 + layer) * 2); for (let y = y0; y < H; y++) s.px(x, y, y < y0 + 2 ? C[0] : hash(x >> 3, y >> 1, layer) % 6 === 0 ? C[0] : y < y0 + 9 ? C[1] : C[2]); } return s.bake(); }
   for (let i = 0; i < 11; i++) q.push([i * W / 11 + r() * 10, 10 + r() * 12]);
   for (let x = 0; x < W; x++) { let t = 0; for (const [cx, R] of q) { let d = Math.abs(x - cx); d = Math.min(d, W - d); if (d < R) t = Math.max(t, Math.sqrt(R * R - d * d)); } const y0 = 28 + layer * 5 - t * .9 | 0; for (let y = y0; y < H; y++) { const f = (y - y0) / 16; s.px(x, y, y < y0 + 2 ? C[0] : f > 1 ? C[layer ? 1 : 2] : dither(x, y, f) ? C[1] : C[0]); } }
   return s.bake();

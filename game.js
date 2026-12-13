@@ -2,7 +2,7 @@ const $ = id => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
 // ---------- tuning: change these to change how the game feels ----------
-const GRAV = 920, JUMP = -336, JUMP2 = -304, BOUNCE = -440, GLIDE = 120, HEARTS = 3, COINS_PER_HEART = 25;
+const GRAV = 920, JUMP = -336, JUMP2 = -304, BOUNCE = -440, HEARTS = 3, COINS_PER_HEART = 25;
 const foeHp = n => n < 15 ? 10 + n * 1.2 : n < 30 ? 26 + (n - 15) * 2 : n < 45 ? 60 + (n - 30) * 3.3 : n < 60 ? 110 + (n - 45) * 2.5 : n < 75 ? 150 + (n - 60) * 3 : 200 + (n - 75) * 4;
 const ELITE = 3;                                                     // gold enemies are this many levels higher
 
@@ -120,8 +120,8 @@ function step(s, dt) {
   toolsThink(s, dt); const oldX = s.x, roped = dashing(s, dt) || reel(s, dt), air = !roped && flying(s, dt); s.fling -= dt;
   const oldY = s.y, was = s.ground, acc = (was ? (s.mv ? 1000 : 1300) : s.fling > 0 ? 150 : 820) * dt; s.coy -= dt; s.buf -= dt;
   if (!roped) { const want = air ? (s.mv || Math.sign(s.vx) * .55 || s.face * .55) * SOAR : s.mv * RUN; s.vx += Math.max(-acc, Math.min(acc, want - s.vx)); if (was && s.on?.dx) s.x += s.on.dx; s.x += s.vx * dt; } s.stride += s.vx * dt;
-  { const [l, r] = L.arena ? [L.arena.x0 + 8, L.arena.x1 - 8] : [-150, 1e9]; if (s.x < l) { s.x = l; s.vx = 0; } if (s.x > r) { s.x = r; s.vx = 0; } } if (!roped && !air) { s.vy += GRAV * dt; if (s.slam) s.vy = Math.max(640, s.vy); else if (s.hold && s.vy > GLIDE) s.vy = GLIDE; }
-  s.glide = air || roped || (s.hold && !was && s.vy === GLIDE); if (!roped) s.y += s.vy * dt; s.ground = false; walls(s, oldX);
+  { const [l, r] = L.arena ? [L.arena.x0 + 8, L.arena.x1 - 8] : [-150, 1e9]; if (s.x < l) { s.x = l; s.vx = 0; } if (s.x > r) { s.x = r; s.vx = 0; } } if (!roped && !air) { s.vy += GRAV * dt; if (s.slam) s.vy = Math.max(640, s.vy); }
+  s.glide = air || roped; if (!roped) s.y += s.vy * dt; s.ground = false; walls(s, oldX);
   for (const p of L.plats) {
     if (roped || s.vy < 0 || s.x < p.x - 6 || s.x > p.x + p.w + 6) continue;
     if (oldY <= p.y - p.dy + 4 && s.y >= p.y - (was ? 1.5 : 0)) {
@@ -199,7 +199,7 @@ function step(s, dt) {
   }
   s.bolts = s.bolts.filter(b => !b.gone && b.y < s.y + 260 && Math.abs(b.x - s.x) < (L.arena ? 480 : 330));
 }
-const paintOf = e => e.elite ? ELITE_PAINT : eraOf(e.lv);
+const paintOf = e => e.elite ? ELITE_PAINT : ERAS[eraOf(e.lv)].paint;
 
 // ---------- drawing ----------
 function render(s, v) {
@@ -208,7 +208,7 @@ function render(s, v) {
   const X = x => Math.round(x) - cam, Y = y => Math.round(y) + up, f = (n, hz) => (s.t * hz | 0) % n;
   const tile = (img, k, y) => { const o = ((cam * k | 0) % img.width + img.width) % img.width; for (let x = -o; x < W; x += img.width) g.drawImage(img, x, y); };
   g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
-  g.drawImage(sky(W, H, era), 0, 0); const up2 = C(A); tile(strip(era, 0), .08, H - 158 + up2 * .05 | 0); tile(strip(era, 1), .22, H - 130 + up2 * .12 | 0); tile(sea(era, 0), .38, H - 42 + up2 * .3 | 0);
+  g.drawImage(sky(W, H, era), 0, 0); const up2 = C(A); tile(strip(era, 0), .08, H - 158 + up2 * .05 | 0); tile(strip(era, 1), .22, H - 130 + up2 * .12 | 0); if (ERAS[era].shape === 9) { tile(ceiling(era, 0), .08, 0); tile(ceiling(era, 1), .22, 0); } weather(g, ERAS[era], s, W, H, cam); tile(sea(era, 0), .38, H - 42 + up2 * .3 | 0);
 
   v.cam = cam; v.up = up;
   for (const e of L.foes) if (e.kind === 'mole' && !e.dead && !e.hidden) drawBoss(s, e, g, X, Y);      // rises from behind the floor
@@ -290,6 +290,7 @@ function render(s, v) {
     if (t < 1) { g.fillStyle = G.hot; g.fillRect(x + cols * z, y - 8, 2, a.height * z + 16); } else if (s.pt < .93) { g.fillStyle = G.hot; g.fillRect(x - 4, y, w + 8, a.height * z); }
     text(g, G.name, W / 2, y - 17, G.col, 2, .5); text(g, s.gift ? G.tip + (v0.touch ? '' : '') : G.max > 999 ? 'HURTS EVERY ENEMY' : 'HURTS ENEMIES UP TO LV ' + G.max, W / 2, y + a.height * z + 18, '#fff6df', 1, .5);
   }
+  if (s.place > performance.now() && !s.demo) { const t = ERAS[era].name, z = Math.max(2, Math.min(4, W / (t.length * 5) | 0)), y = H * .3 | 0; g.fillStyle = '#191722'; g.fillRect(0, y - 12, W, z * 5 + 34); g.fillStyle = ERAS[era].top[0]; g.fillRect(0, y - 12, W, 1); g.fillRect(0, y + z * 5 + 21, W, 1); text(g, t, W / 2, y, ERAS[era].top[0], z, .5); text(g, ERAS[era].about.replace(/[^\w .]/g, ''), W / 2, y + z * 5 + 8, '#fff6df', 1, .5); }
   if (!s.demo) { drawAim(s, g, X, Y); hudIn(s, g, W, H); }
   // level change: columns of pixels close, then open
   const shut = s.phase === 'out' ? Math.max(0, s.pt - .35) / .5 : s.phase === 'in' ? 1 - s.pt / .4 : 0;
@@ -402,18 +403,20 @@ const demos = [...document.querySelectorAll('canvas[data-demo]')].map(cv => {
 });
 function panel(title, line, btn) { toolCards(); snapshot(); keep(); shop(); $('title').textContent = title; $('line').textContent = line; $('start').textContent = btn; $('panel').hidden = false; $('touch').hidden = $('pause').hidden = true; $('pick').hidden = mode === 'pause'; stepper(); }
 function stepper() { startAt = Math.max(1, Math.min(save.level, startAt)); if ($('at').length !== save.level) $('at').innerHTML = Array.from({length: save.level}, (_, i) => `<option value="${i + 1}">Level ${i + 1}${isBoss(i + 1) ? ', boss' : ''}</option>`).join(''); $('at').value = startAt; const mid = mode === 'pause' || save.run?.n === startAt; $('again').hidden = !mid; if (mode !== 'pause') $('start').textContent = mid ? 'Continue level ' + startAt : mode === 'won' ? 'Fight it again' : mode === 'dead' ? 'Try again' : 'Play level ' + startAt; status(); roadmap(); $('less').disabled = startAt <= 1; $('more').disabled = startAt >= save.level; }
-const tunes = () => Sound.music(S.L.arena ? 5 : S.L.era < 5 ? S.L.era : S.L.era + 1);
+const tunes = () => { const E = ERAS[S.L.era]; S.L.arena ? Sound.music(5, 0) : Sound.music(E.song, E.shift); };
+// says where you are when you reach a new place
+const arrive = s => { if (s.n % 10 === 1) s.place = performance.now() + 3400; };
 // hands over new gear the first time you reach its level
 function present() { const owed = GEAR.filter(q => (S.n >= q.from || (q.key === 'infinity' && has(S, 'infinity'))) && !save.gifts.includes(q.key)), G = owed[0]; if (!G) return; save.gifts.push(G.key); keep(); S.gift = G; S.phase = 'get'; S.pt = 0; Sound.play('gun'); }
 function run() { Sound.wake(); $('t-hook').hidden = !hasGear(S, 1); $('t-dash').hidden = !has(S, 'dash'); $('t-slam').hidden = !has(S, 'slam'); $('t-tool').hidden = !currentTool(S); $('t-next').hidden = myTools(S).length < 2; if (['in', 'run'].includes(S.phase)) present(); tunes(); $('shop').hidden = true; mode = 'run'; $('panel').hidden = true; $('pause').hidden = false; $('touch').hidden = !v0.touch; v0.cv.focus({preventScroll: true}); }
 function begin(n, again) {
   const r = !again && save.run?.n === n ? save.run : null; S = fresh(n, save.guns.slice()); if (r) restore(S, r);
-  S.onGun = () => { save.guns = S.guns.slice(); keep(); }; const go = () => { run(); teach(S); snapshot(); keep(); }; if (STORY[n] && !save.seen.includes(String(n))) { S.phase = 'run'; render(S, v0); } scene(n, go);
+  S.onGun = () => { save.guns = S.guns.slice(); keep(); }; const go = () => { run(); if (!r) arrive(S); teach(S); snapshot(); keep(); }; if (STORY[n] && !save.seen.includes(String(n))) { S.phase = 'run'; render(S, v0); } scene(n, go);
 }
 function ended() {
   if (S.phase === 'out') { if (mode === 'talk') return;
     const c = S.coins, n = S.n + 1; save.coins += S.n; if (n > LAST) { save.run = null; return scene('end', () => { mode = 'won'; Sound.play('win'); startAt = LAST; panel('Home safe', 'The army is gone and the planet is free. Moon and the crew finished with ' + S.score + ' points.', 'Fight it again'); }) ; }
-    save.level = Math.max(save.level, n); load(S, n); S.coins = c; const go = () => { run(); say(S, '+' + (n - 1) + ' COINS', S.x, S.y - 50, '#f5c431'); teach(S); snapshot(); keep(); }; if (STORY[n] && !save.seen.includes(String(n))) { S.phase = 'run'; render(S, v0); } scene(n, go); return;
+    save.level = Math.max(save.level, n); load(S, n); S.coins = c; const go = () => { run(); arrive(S); say(S, '+' + (n - 1) + ' COINS', S.x, S.y - 50, '#f5c431'); teach(S); snapshot(); keep(); }; if (STORY[n] && !save.seen.includes(String(n))) { S.phase = 'run'; render(S, v0); } scene(n, go); return;
   }
   mode = 'dead'; save.run = null; startAt = S.n; panel('Level ' + S.n, S.why + '. ' + S.kills + (S.kills === 1 ? ' enemy' : ' enemies') + ' destroyed, ' + S.score + ' points. Best ' + save.score + '.' + (S.L.foes.some(e => e.lv > Math.max(...GUNS.map((q, i) => S.guns[i] ? q.max : 0)) && !e.elite) ? ' Your guns are too weak for this level. Visit the shop.' : ''), 'Try again'); $('start').focus({preventScroll: true});
 }
@@ -454,6 +457,11 @@ $('rack').innerHTML = GUNS.map((G, i) => '<button id="show-' + i + '" data-show=
 GUNS.forEach((G, i) => { const q = gunArt(i); $('show-' + i).firstChild.getContext('2d').drawImage(q, (30 - q.width) / 2 | 0, (16 - q.height) / 2 | 0); });
 function showGun(i) { shown = i; const G = GUNS[i]; $('g-lv').textContent = 'Level ' + G.at + (i ? ', ' + G.cost + ' coins' : ', free'); $('g-name').textContent = G.name; $('g-note').textContent = G.note; $('g-cap').textContent = G.max > 999 ? 'Hurts every enemy' : 'Hurts enemies up to level ' + G.max; $('g-ammo').textContent = G.mag ? G.mag + ' a mag, ' + G.total + ' in total' : 'Never runs out'; document.querySelectorAll('[data-show]').forEach(e => e.setAttribute('aria-pressed', +e.dataset.show === i)); const d = demos.find(q => q.v.cv.dataset.demo === 'gun'); d.make(); if (calm) for (let k = 0; k < 420; k++) step(d.s, 1 / 120); if (d.v.w) render(d.s, d.v); }
 $('rack').onclick = e => { const b = e.target.closest('[data-show]'); if (b) showGun(+b.dataset.show); };
+
+// ---------- the road ----------
+$('places').innerHTML = ERAS.map((E, i) => '<li><canvas id="place-' + i + '" width="200" height="96" role="img" aria-label="' + E.name + '"></canvas><b>' + (i * 10 + 1) + ' to ' + (i * 10 + 10) + '</b><h3>' + E.name + '</h3><p>' + E.about + '</p></li>').join('');
+function postcard(i) { const g = $('place-' + i).getContext('2d'), E = ERAS[i]; g.drawImage(sky(200, 170, i), 30, 52, 170, 96, 30, 0, 170, 96); g.drawImage(sky(200, 170, i), 0, 52, 30, 96, 0, 0, 30, 96); g.drawImage(strip(i, 0), -60, -30); g.drawImage(strip(i, 1), -90, -20); g.drawImage(sea(i, 0), 0, 62); g.drawImage(isle(112, i, 7), 22, 56); const b = body('idle'); g.drawImage(b, 58, 62 - 41); limb(g, 78 + b.sx, 62 + b.sy, 81 + b.sx, 72 + b.sy, 6, suit().o, suit().b); g.drawImage(sea(i, 1), 0, 76); void E; }
+const cardsIn = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { postcard(+e.target.id.slice(6)); cardsIn.unobserve(e.target); } }), {rootMargin: '200px'}); ERAS.forEach((E, i) => cardsIn.observe($('place-' + i)));
 
 // ---------- tool cards ----------
 function toolCards() { $('kitlist').innerHTML = GEAR.map((G, i) => { const own = G.key === 'infinity' ? save.seen.includes('end') : save.level >= G.from; return '<li' + (own ? ' class="own"' : '') + '><canvas id="tool-' + i + '" width="30" height="14"></canvas><h3>' + G.name + '</h3><p><b>' + (own ? 'Yours' : 'Boss ' + (G.from > 200 ? 200 : G.from - 1)) + '.</b> ' + G.note + ' ' + (G.kind === 'auto' ? 'Always on.' : G.kind === 'tool' ? 'Press C.' : 'Press ' + G.keys + '.') + '</p></li>'; }).join(''); GEAR.forEach((G, i) => { const q = gearArt(i); $('tool-' + i).getContext('2d').drawImage(q, 0, (14 - q.height) / 2 | 0); }); }

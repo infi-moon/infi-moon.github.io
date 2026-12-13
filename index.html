@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Infi platformer</title>
-<meta name="claude:search" content="Website for Infi, a pixel-art run-and-gun parkour platformer with 200 levels and a story, playable on the page. An astronaut named Moon fights along the road to the alien headquarters. Run both ways, climb towers, double jump, fly a glider, swing on a grappling hook and aim in any direction at robots whose level you can see. 21 futuristic guns, eight worlds, a boss every ten levels, a mothership at 100 and an alien army at 200. Also called a side-scroller or run and gun, in the spirit of Mario.">
+<title>Infi-Moon</title>
+<meta name="claude:search" content="Website for Infi-Moon, a pixel-art run-and-gun parkour platformer with 200 levels and a story, playable on the page. An astronaut named Moon fights along the road to the alien headquarters. Run both ways, climb towers, double jump, fly a glider, swing on a grappling hook and aim in any direction at robots whose level you can see. 21 futuristic guns, 20 tools, 20 places, a boss every ten levels, a mothership at 100 and an alien army at 200. Also called a side-scroller or run and gun, in the spirit of Mario.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Rubik:wght@400;600&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <a class="logo" href="#top">Infi</a>
+  <a class="logo" href="#top">Infi-Moon</a>
   <nav><a href="#story">Story</a><a href="#guns">Guns</a><a href="#boss">Bosses</a><a href="#top" data-shop>Shop</a><a href="#controls">Controls</a><button id="music" class="mute">Music on</button><button id="mute" class="mute">Sound on</button></nav>
 </header>
 
 <main>
 <section class="stage" id="top">
-  <div class="screen"><canvas id="game" tabindex="0" aria-label="Infi game. Space jumps, the mouse aims and shoots."></canvas></div>
+  <div class="screen"><canvas id="game" tabindex="0" aria-label="Infi-Moon game. Space jumps, the mouse aims and shoots."></canvas></div>
   <div class="panel" id="panel">
-    <h1 id="title">Infi</h1>
+    <h1 id="title">Infi-Moon</h1>
     <p id="line">Aliens took the planet. Moon is the only astronaut who got away. Follow their road for 200 levels, all the way to their headquarters.</p>
     <div class="road" aria-hidden="true"><i id="here"></i><b style="left:0">Home</b><b style="left:50%">Mothership</b><b style="left:100%">Alien HQ</b></div>
     <p class="hint" id="km"></p>
@@ -44,23 +44,14 @@
 
 <section class="story" id="story">
   <h2>The road to the alien HQ</h2>
-  <ol>
-    <li><b>1 to 20</b><h3>Sky isles</h3><p>Home. The road starts here.</p></li>
-    <li><b>21 to 40</b><h3>Spore forest</h3><p>Farmland, until last week.</p></li>
-    <li><b>41 to 60</b><h3>Iron forge</h3><p>Our steel works, now building robots.</p></li>
-    <li><b>61 to 80</b><h3>Dead orbit</h3><p>Dark stations above the planet.</p></li>
-    <li><b>81 to 100</b><h3>Hive ship</h3><p>Inside the mothership's escort.</p></li>
-    <li><b>101 to 130</b><h3>Frost moon</h3><p>The signal goes further out.</p></li>
-    <li><b>131 to 160</b><h3>Solar belt</h3><p>Burning rocks, close to the sun.</p></li>
-    <li><b>161 to 200</b><h3>Alien HQ</h3><p>The city, and the army. Moon will not be alone.</p></li>
-  </ol>
+  <ol id="places"></ol>
 </section>
 
 <section class="gear" id="gear">
   <div class="gearin"><h2>Gear you win from bosses</h2><p>Every boss is guarding a tool, so there are 20 to win. Past level 10 you will need the glider, past 20 the hook, and past 30 the dash.</p></div>
   <div class="gearrow">
     <article><div class="live"><canvas data-demo="glider" role="img" aria-label="Flying across a wide gap with the glider"></canvas></div><div class="txt"><p class="lv">Beat the level 10 boss</p><h3>Glider</h3><p>Press Space in the air and the wings open. You fly fast and far until the fuel runs out. Landing fills it up again.</p></div></article>
-    <article><div class="live"><canvas data-demo="hook" role="img" aria-label="Swinging up to a ledge with the grappling hook"></canvas></div><div class="txt"><p class="lv">Beat the level 20 boss</p><h3>Grappling hook</h3><p>Press G and time slows down. Point at any spot in reach, click, and the rope pulls you there. You get three of those per level. Yellow rings are always free, and they throw you further.</p></div></article>
+    <article><div class="live"><canvas data-demo="hook" role="img" aria-label="Swinging up to a ledge with the grappling hook"></canvas></div><div class="txt"><p class="lv">Beat the level 20 boss</p><h3>Grappling hook</h3><p>Press G and time slows down. Point at an island in reach, click, and the claw bites in and pulls you onto it. You get three of those per level. Yellow rings are always free, and they throw you further.</p></div></article>
   </div>
   <ul class="kitlist" id="kitlist"></ul>
 </section>
@@ -94,7 +85,7 @@
     <div><dt><kbd>A</kbd> <kbd>D</kbd> or arrows</dt><dd>Run left and right.</dd></div>
     <div><dt><kbd>Space</kbd></dt><dd>Jump. Tap for a short hop, press again in the air to double jump.</dd></div>
     <div><dt><kbd>Space</kbd> in the air</dt><dd>After the double jump, press or hold it to fly with the glider.</dd></div>
-    <div><dt><kbd>G</kbd> or right click</dt><dd>Aim the hook, then click or press <kbd>G</kbd> again to go. Three per level, yellow rings are free.</dd></div>
+    <div><dt><kbd>G</kbd> or right click</dt><dd>Aim the hook at an island, then click or press <kbd>G</kbd> again to go. Three per level, yellow rings are free.</dd></div>
     <div><dt><kbd>E</kbd></dt><dd>Open the shop.</dd></div>
     <div><dt><kbd>Shift</kbd></dt><dd>Dash, after the level 30 boss.</dd></div>
     <div><dt><kbd>S</kbd> or down</dt><dd>Slam the ground from the air, after the level 40 boss.</dd></div>
@@ -111,9 +102,10 @@
 </section>
 </main>
 
-<footer><span class="logo">Infi</span><a href="#top">Back to the game</a></footer>
+<footer><span class="logo">Infi-Moon</span><a href="#top">Back to the game</a></footer>
 <script src="sound.js"></script>
 <script src="art.js"></script>
+<script src="places.js"></script>
 <script src="guns.js"></script>
 <script src="world.js"></script>
 <script src="bosses.js"></script>

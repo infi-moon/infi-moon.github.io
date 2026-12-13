@@ -20,7 +20,7 @@ GEAR.push(
   {key: 'star', name: 'Star core', from: 191, kind: 'tool', cd: 30, col: '#ffe27a', hot: '#ffffff', tip: 'PRESS C TO BLAST THE WHOLE SCREEN', note: 'Hits every enemy on the screen at once.', art: ['.....cc.....', '.....cc.....', '....cccc....', 'cccccwwccccc', '.cccwwwwccc.', '..ccwwwwcc..', '..cccwwccc..', '.cccc..cccc.', '.cc......cc.']},
   {key: 'infinity', name: 'Infinity core', from: 999, kind: 'auto', col: '#c6f06a', hot: '#ffffff', tip: 'HALF COOLDOWNS. ENDLESS HOOKS', note: 'The last prize. Tools recharge twice as fast and hooks never run out.', art: ['............', '.ccc....ccc.', 'cc.cc..cc.cc', 'c...cccc...c', 'c....ww....c', 'c...cccc...c', 'cc.cc..cc.cc', '.ccc....ccc.', '............']},
 );
-Object.assign(GEAR[0], {kind: 'move', keys: 'Space in the air', note: 'Fly fast and far until the fuel runs out.'}); Object.assign(GEAR[1], {kind: 'move', keys: 'G', note: 'Aim anywhere and the rope takes you there. Three a level.'});
+Object.assign(GEAR[0], {kind: 'move', keys: 'Space in the air', note: 'Fly fast and far until the fuel runs out.'}); Object.assign(GEAR[1], {kind: 'move', keys: 'G', note: 'Aim at any island or ring in reach and the rope pulls you onto it. Three a level, rings are free.'});
 const GI = Object.fromEntries(GEAR.map((G, i) => [G.key, i]));
 const has = (s, key) => key === 'infinity' ? !s.demo && save.seen.includes('end') : hasGear(s, GI[key]);
 const fuelMax = s => FUEL * (has(s, 'cell') ? 1.5 : 1), usesMax = s => has(s, 'cell') ? 5 : USES;

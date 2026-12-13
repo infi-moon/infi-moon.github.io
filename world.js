@@ -1,7 +1,7 @@
 // Parkour level builder, plus the autopilot that plays the demos and proves every level can be finished.
 const RUN = 148;                                                     // top running speed
 const hardAt = n => 1 - Math.exp(-(n - 1) / 26);                     // 0 = easy, 1 = as hard as it gets
-const REROLL = {};                                                   // levels that use another layout because the first was unfair
+const REROLL = {8: 1, 77: 1, 112: 1, 114: 3, 115: 8, 117: 9, 118: 13, 119: 6, 135: 1, 136: 2};                                                   // levels that use another layout because the first was unfair
 
 function build(n) {
   if (isBoss(n)) return buildArena(n);
